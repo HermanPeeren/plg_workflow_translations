@@ -13,6 +13,8 @@ namespace Yepr\Plugin\Workflow\Translations\Extension;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Event\Model\PrepareFormEvent;
 use Joomla\CMS\Event\Workflow\WorkflowTransitionEvent;
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\Log\Log;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Workflow\WorkflowPluginTrait;
 use Joomla\CMS\Workflow\WorkflowServiceInterface;
@@ -105,9 +107,22 @@ final class Translations extends CMSPlugin implements SubscriberInterface
 			}
 		}
 
-		$updater = ($this->updater)();
+		// The transition has happened: a failure here (Translator Feedback's tables missing, a
+		// database error) must not end in an error page that shows the database's message.
+		try {
+			$updater = ($this->updater)();
 
-		$updater->afterTransition($pks, (int) ($transition->to_stage_id ?? 0), TransitionOption::of($transition));
+			$updater->afterTransition($pks, (int) ($transition->to_stage_id ?? 0), TransitionOption::of($transition));
+		} catch (\RuntimeException $e) {
+			Log::addLogger(['text_file' => 'plg_workflow_translations.php'], Log::ALL, ['plg_workflow_translations']);
+			Log::add(
+				\sprintf('No need for translation not set after transition %d: %s', (int) ($transition->id ?? 0), $e->getMessage()),
+				Log::WARNING,
+				'plg_workflow_translations'
+			);
+
+			$this->getApplication()?->enqueueMessage(Text::_('PLG_WORKFLOW_TRANSLATIONS_MESSAGE_FAILED'), 'warning');
+		}
 	}
 
 	/**

@@ -91,6 +91,25 @@ describe('Workflow - Translations', () => {
       });
     });
   });
+
+  it('makes the transition and warns when the flag cannot be written', () => {
+    const article = site.articles.draft;
+
+    cy.exec('php tests/cypress/tools/queue-table.php block');
+
+    cy.runTransition(article, site.transitions['Reject [test]']);
+    cy.get('#system-message-container').should('contain.text', 'could not be set');
+    cy.get('#system-message-container').should('not.contain.text', 'Blocked for the test');
+    cy.articleState(article).should((state) => {
+      expect(state.stage).to.eq(site.stages.Rejected);
+      // Unchanged: the article was made "may be translated" by the pipeline test above.
+      expect(state.flag).to.eq(0);
+    });
+  });
+
+  afterEach(() => {
+    cy.exec('php tests/cypress/tools/queue-table.php unblock');
+  });
 });
 
 describe('System - Translations', () => {

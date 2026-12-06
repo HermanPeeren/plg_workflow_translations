@@ -124,7 +124,9 @@ php tools/setup-test-site.php
 | `npx cypress run` | the Cypress specs; copy `cypress.env.json.dist` to `cypress.env.json` first |
 
 CI runs test, analyse, cs, audit and build on every push. Cypress needs the development
-site, so you run it by hand: 4 specs, about half a minute.
+site, so you run it by hand: 5 specs, about half a minute. One spec makes writes to
+Translator Feedback's queue table fail with a MySQL trigger
+(`tests/cypress/tools/queue-table.php`) and removes the trigger afterwards.
 
 ## Releasing
 
