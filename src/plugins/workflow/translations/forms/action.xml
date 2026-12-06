@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+	<fields name="options">
+		<fieldset name="actions" label="COM_WORKFLOW_TRANSITION_ACTIONS_LABEL">
+			<field
+				name="translations_no_need"
+				type="list"
+				label="PLG_WORKFLOW_TRANSLATIONS_FIELD_NO_NEED_LABEL"
+				description="PLG_WORKFLOW_TRANSLATIONS_FIELD_NO_NEED_DESC"
+				default=""
+				filter="cmd"
+				validate="options"
+				>
+				<option value="">PLG_WORKFLOW_TRANSLATIONS_OPTION_UNCHANGED</option>
+				<option value="1">JYES</option>
+				<option value="0">JNO</option>
+			</field>
+		</fieldset>
+	</fields>
+</form>

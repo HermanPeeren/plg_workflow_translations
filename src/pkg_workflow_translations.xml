@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="package" method="upgrade">
+	<name>pkg_workflow_translations</name>
+	<packagename>workflow_translations</packagename>
+	<author>Herman Peeren</author>
+	<creationDate>2026-12</creationDate>
+	<copyright>Copyright (C) 2026 Yepr, Herman Peeren. All rights reserved.</copyright>
+	<license>GNU General Public License version 3 or later; see LICENSE.txt</license>
+	<authorUrl>https://yepr.nl</authorUrl>
+	<packager>Herman Peeren</packager>
+	<packagerurl>https://github.com/HermanPeeren/plg_workflow_translations</packagerurl>
+	<version>1.0.0</version>
+	<description>PKG_WORKFLOW_TRANSLATIONS_XML_DESCRIPTION</description>
+	<scriptfile>script.php</scriptfile>
+	<blockChildUninstall>true</blockChildUninstall>
+
+	<!-- Folders, not zips: the package is src/ as it is, laid out as on a site. -->
+	<files folder="plugins">
+		<file type="plugin" id="translations" group="workflow">workflow/translations</file>
+		<file type="plugin" id="translations" group="system">system/translations</file>
+	</files>
+
+	<languages folder="language">
+		<language tag="en-GB">en-GB/pkg_workflow_translations.sys.ini</language>
+	</languages>
+
+	<updateservers>
+		<server type="extension" priority="1" name="Workflow - Translations">https://raw.githubusercontent.com/HermanPeeren/plg_workflow_translations/main/updates-package.xml</server>
+	</updateservers>
+</extension>
