@@ -21,8 +21,18 @@ final class MemoryArticles implements Articles
         return $this;
     }
 
+    /**
+     * @var array<int, int>  stage ID => workflow ID
+     */
+    public array $stageWorkflows = [];
+
     public function find(int $id): ?Article
     {
         return $this->articles[$id] ?? null;
+    }
+
+    public function workflowOfStage(int $stageId): ?int
+    {
+        return $this->stageWorkflows[$stageId] ?? null;
     }
 }

@@ -23,4 +23,9 @@ interface Articles
 	 * The article, or null when there is none with this ID (any more).
 	 */
 	public function find(int $id): ?Article;
+
+	/**
+	 * The workflow a stage belongs to, or null.
+	 */
+	public function workflowOfStage(int $stageId): ?int;
 }

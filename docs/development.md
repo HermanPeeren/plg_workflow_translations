@@ -16,7 +16,8 @@ src/
     forms/action.xml                    the transition action "No need for translation"
     language/en-GB/                     plg_workflow_translations(.sys).ini
     src/
-      Extension/Translations.php        the events: transition form, after transition
+      Extension/Translations.php        the events: transition form, new article, after transition
+      Field/WorkflowsField.php          list of the article workflows (type="Workflows")
       Flag/FlagUpdater.php              what a transition does to the flag (plain PHP)
       Flag/TransitionOption.php         the action's value in the transition's options
       Flag/FlagStore.php                interface; DatabaseFlagStore: #__translations_queue
@@ -63,6 +64,15 @@ copy in `onWorkflowAfterTransition` at `Priority::MIN`. This plugin listens at
   value. Workflow - Revision then deletes the copy with `Table::delete()`, which sends no
   content events. So this plugin deletes the copy's queue row, unless translation states are
   recorded on it.
+
+**New articles** get a workflow association from com_content's
+`WorkflowBehaviorTrait::workflowAfterSave()`. That puts them straight into the default stage
+of their category's workflow: no transition, and no event of its own. Workflow plugins are
+loaded for the save (`workflowBeforeSave()`), so the plugin uses `onContentAfterSave`
+(`isNew`) at `Priority::MIN - 1`, after Translator Feedback's content plugin has stored the
+form's toggle. The association does not exist yet at that point, so the plugin works out the
+stage as core does, with `Workflow::getDefaultStageByCategory()`. If the article is saved
+with a transition, the transition runs afterwards and its action applies on top.
 
 In general, an article gets the transition's value only if it is in the transition's target
 stage after the transition. That leaves out the original when a revision starts, and any
@@ -124,7 +134,7 @@ php tools/setup-test-site.php
 | `npx cypress run` | the Cypress specs; copy `cypress.env.json.dist` to `cypress.env.json` first |
 
 CI runs test, analyse, cs, audit and build on every push. Cypress needs the development
-site, so you run it by hand: 5 specs, about half a minute. One spec makes writes to
+site, so you run it by hand: 7 specs, about half a minute. One spec makes writes to
 Translator Feedback's queue table fail with a MySQL trigger
 (`tests/cypress/tools/queue-table.php`) and removes the trigger afterwards.
 
@@ -152,5 +162,7 @@ package, attaches it to a GitHub release, and adds it to `updates-package.xml` o
 - **The list filter is per session.** Every new login opens the Articles list in the source
   language again. Only the backend Articles list itself is filtered, not the modal for
   choosing an article.
+- **Batch copy** of articles (core's batch dialog) gives the copies a stage without a save
+  event, so a copy gets no flag from *New Articles Need No Translation*.
 - **A transition stopped by another plugin** sends no `onWorkflowAfterTransition`, so nothing
   changes.

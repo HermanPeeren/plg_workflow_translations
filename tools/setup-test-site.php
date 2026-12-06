@@ -20,7 +20,7 @@
  * - categories "Documentation [test]" (that workflow) with "In the Pipeline [test]" and its
  *   Revision Draft and Revision Review under it;
  * - Workflow - Revision enabled with those categories, only in that workflow;
- * - both plugins of this package enabled;
+ * - both plugins of this package enabled; new articles in that workflow need no translation;
  * - test articles: a draft, a placed article (published, "No" recorded), and a Dutch article.
  *
  * Prints the IDs as JSON for the specs. Only for a development site: it writes to the
@@ -302,7 +302,7 @@ $extension('plugin', 'workflow', 'revision', 1, [
 $extension('plugin', 'content', 'revision', 1);
 
 // This package.
-$extension('plugin', 'workflow', 'translations', 1);
+$extension('plugin', 'workflow', 'translations', 1, ['new_no_need_workflows' => [(string) $workflowId]]);
 $extension('plugin', 'system', 'translations', 1, ['articles_source_language' => 1]);
 
 // Start the test articles afresh.

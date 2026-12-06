@@ -24,6 +24,11 @@ If your site uses only one of them, you don't need this package.
   the article's queue row, or inserts one for *Yes*. An article without a row may already be
   translated, so *No* inserts no row. Translator Feedback's own toggle in the article form
   works the same way.
+- A **new article** starts in its workflow's default stage (Draft) without a transition, so
+  no transition action can set its flag. The plugin option **New Articles Need No
+  Translation** lists the workflows whose new articles get *Yes*. This also overrides
+  Translator Feedback's toggle in the same save. New articles in other workflows keep what
+  the form says.
 - Only articles in Translator Feedback's **source language** get a flag, because only those
   are translated.
 - A **revision copy** made by Workflow - Revision is always "No need for translation". It is
@@ -56,6 +61,10 @@ should exist only from *Ready to be Scheduled* on:
 | Review → Ready to be Scheduled | No |
 | every other transition | Unchanged |
 
+New articles start in Draft without a transition. In the plugin's options, *New Articles
+Need No Translation* is set to the Documentation Contributions Workflow. General articles
+(Empty Workflow) stay translatable.
+
 ## Requirements
 
 Joomla 6, PHP 8.3, Translator Feedback (`com_translations`) installed and enabled. Workflow -
@@ -65,8 +74,12 @@ Revision is optional.
 
 Download `pkg_workflow_translations-<version>.zip` from the
 [releases](https://github.com/HermanPeeren/plg_workflow_translations/releases) and install
-it with *System → Install → Extensions*. Both plugins are enabled on install. Then open your
-article workflow's transitions and set *No need for translation* where it should change.
+it with *System → Install → Extensions*. Both plugins are enabled on install. Then:
+
+1. open your article workflow's transitions and set *No need for translation* where it
+   should change;
+2. in *Workflow - Translations*, choose the workflows whose new articles need no
+   translation.
 
 ## Development
 

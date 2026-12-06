@@ -11,11 +11,14 @@
 namespace Yepr\Plugin\Workflow\Translations\Extension;
 
 use Joomla\CMS\Component\ComponentHelper;
+use Joomla\CMS\Event\Model\AfterSaveEvent;
 use Joomla\CMS\Event\Model\PrepareFormEvent;
 use Joomla\CMS\Event\Workflow\WorkflowTransitionEvent;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Log\Log;
 use Joomla\CMS\Plugin\CMSPlugin;
+use Joomla\CMS\Table\Table;
+use Joomla\CMS\Workflow\Workflow;
 use Joomla\CMS\Workflow\WorkflowPluginTrait;
 use Joomla\CMS\Workflow\WorkflowServiceInterface;
 use Joomla\Event\Priority;
@@ -38,6 +41,8 @@ use Yepr\Plugin\Workflow\Translations\Flag\TransitionOption;
  * - The transition form gets the action "No need for translation" (Unchanged / Yes / No).
  * - After a transition, FlagUpdater sets the flag of the articles; revision copies of
  *   Workflow - Revision always get "no need for translation".
+ * - A new article starts in its workflow's default stage without a transition: in the
+ *   workflows of the option "New Articles Need No Translation", it gets "no need".
  */
 final class Translations extends CMSPlugin implements SubscriberInterface
 {
@@ -66,6 +71,8 @@ final class Translations extends CMSPlugin implements SubscriberInterface
 	{
 		return [
 			'onContentPrepareForm'      => 'onContentPrepareForm',
+			// After Translator Feedback's content plugin, which stores the form's toggle.
+			'onContentAfterSave'        => ['onContentAfterSave', Priority::MIN - 1],
 			// After every other workflow plugin: Workflow - Revision (Priority::MIN) makes a
 			// revision's copy in this event, and puts the original back in its stage.
 			'onWorkflowAfterTransition' => ['onWorkflowAfterTransition', Priority::MIN - 1],
@@ -107,19 +114,76 @@ final class Translations extends CMSPlugin implements SubscriberInterface
 			}
 		}
 
-		// The transition has happened: a failure here (Translator Feedback's tables missing, a
-		// database error) must not end in an error page that shows the database's message.
-		try {
-			$updater = ($this->updater)();
+		$this->safely(
+			static fn (FlagUpdater $updater) => $updater->afterTransition(
+				$pks,
+				(int) ($transition->to_stage_id ?? 0),
+				TransitionOption::of($transition)
+			),
+			'after transition ' . (int) ($transition->id ?? 0)
+		);
+	}
 
-			$updater->afterTransition($pks, (int) ($transition->to_stage_id ?? 0), TransitionOption::of($transition));
+	/**
+	 * A new article in a workflow whose new articles need no translation.
+	 */
+	public function onContentAfterSave(AfterSaveEvent $event): void
+	{
+		$workflows = [];
+
+		foreach ((array) $this->params->get('new_no_need_workflows', []) as $id) {
+			if ((int) $id > 0) {
+				$workflows[] = (int) $id;
+			}
+		}
+
+		$table = $event->getItem();
+
+		// The frontend form saves with context "com_content.form": the table knows the item type.
+		if (
+			$workflows === []
+			|| !$event->getIsNew()
+			|| !$table instanceof Table
+			|| !method_exists($table, 'getTypeAlias')
+			|| $table->getTypeAlias() !== self::CONTEXT
+			|| !$this->isSupported(self::CONTEXT)
+		) {
+			return;
+		}
+
+		$articleId = (int) $table->{$table->getKeyName()};
+		$catColumn = $table->getColumnAlias('catid');
+		$language  = (string) ($table->language ?? '');
+		$catId     = (int) ($table->{$catColumn} ?? 0);
+
+		$this->safely(
+			function (FlagUpdater $updater) use ($articleId, $language, $catId, $workflows): void {
+				// The stage core gives a new article (WorkflowBehaviorTrait::workflowAfterSave()).
+				$stageId = (int) (new Workflow(self::CONTEXT, $this->getApplication()))->getDefaultStageByCategory($catId);
+
+				$updater->afterCreate($articleId, $language, $stageId > 0 ? $stageId : null, $workflows);
+			},
+			'for new article ' . $articleId
+		);
+	}
+
+	/**
+	 * Run the flag updater.
+	 *
+	 * The article has been saved, or the transition made: a failure here (Translator
+	 * Feedback's tables missing, a database error) must not end in an error page that shows
+	 * the database's message. It is logged, and the user gets a warning.
+	 *
+	 * @param   callable(FlagUpdater): void  $work   What to do
+	 * @param   string                       $where  For the log: after which transition, for which article
+	 */
+	private function safely(callable $work, string $where): void
+	{
+		try {
+			$work(($this->updater)());
 		} catch (\RuntimeException $e) {
 			Log::addLogger(['text_file' => 'plg_workflow_translations.php'], Log::ALL, ['plg_workflow_translations']);
-			Log::add(
-				\sprintf('No need for translation not set after transition %d: %s', (int) ($transition->id ?? 0), $e->getMessage()),
-				Log::WARNING,
-				'plg_workflow_translations'
-			);
+			Log::add(\sprintf('No need for translation not set %s: %s', $where, $e->getMessage()), Log::WARNING, 'plg_workflow_translations');
 
 			$this->getApplication()?->enqueueMessage(Text::_('PLG_WORKFLOW_TRANSLATIONS_MESSAGE_FAILED'), 'warning');
 		}

@@ -9,7 +9,7 @@ This review is a **release step**: before you tag a version, go through the chec
 the end. `tests/Unit/SecurityTest.php` tests the rules that can be checked automatically on
 every run (they are part of `composer test`, and so of CI).
 
-Last full review: 1.0.1, 2026-12-06.
+Last full review: 1.1.0, 2026-12-06.
 
 1.0.0 was released with this file written along with the code, not as a separate review.
 The first full review was done for 1.0.1 and found one issue; see "Findings".
@@ -22,6 +22,8 @@ The first full review was done for 1.0.1 and found one issue; see "Findings".
 | The transition and the articles it runs on | Any user who runs a transition, in the list or the edit form | Joomla checks the token (`AdminController::runTransition`, the edit form) and `core.execute.transition` (`Workflow::getValidTransition`), and requires every article to be in the transition's workflow and stage, before any plugin runs. The plugin only gets `pks` and the transition from that event. |
 | The Articles list request | Any backend user who opens the list | System - Translations reads `option`, `view`, `task` and `layout` with `getCmd()`, and only checks whether a `filter` array is there. It stores one value in the user's own session: the source language from Translator Feedback's settings. |
 | The plugin option *Articles List in Source Language* | A user who may manage plugins | Radio button, `filter="integer"` |
+| The plugin option *New Articles Need No Translation* | A user who may manage plugins | Workflow IDs, `filter="intarray"`, and only IDs > 0 are used. The list is read from `#__workflows` with a bound query; its titles go through `HTMLHelper::_('select.option')`, which escapes them in the form. |
+| A new article being saved | Any user who may create articles (core's form, token and permissions) | `onContentAfterSave`: the plugin reads the saved table's ID, language and category, and works out the stage with core's `Workflow::getDefaultStageByCategory()`. Nothing is read from the request. |
 | Data of the other extensions | Translator Feedback's settings (`source_language`), `#__translations_queue`, `#__workflow_revisions`, `#__content`, `#__workflow_associations` | Read with bound queries; values cast to int or string |
 
 The package has no entry points of its own: no controller, no AJAX endpoint, no form posted
@@ -76,7 +78,9 @@ checks that every field is filtered.
 ## Access control
 
 - **Who can change "No need for translation".** Any user who may run a transition that has
-  the action set. The action is set by whoever may edit the workflow, so the site's workflow
+  the action set, and any user who creates an article in a workflow chosen in *New Articles
+  Need No Translation*. That user gets "no need", which Translator Feedback's toggle would
+  also let them set. The action is set by whoever may edit the workflow, so the site's workflow
   permissions decide. Translator Feedback's own toggle in the article form has no stricter
   check (whoever may edit the article may switch it). So the package gives no user more than
   they already had.

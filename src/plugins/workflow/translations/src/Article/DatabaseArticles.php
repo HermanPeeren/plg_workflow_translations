@@ -56,4 +56,18 @@ final class DatabaseArticles implements Articles
 			$row['stage_id'] === null ? null : (int) $row['stage_id']
 		);
 	}
+
+	public function workflowOfStage(int $stageId): ?int
+	{
+		$db    = $this->db;
+		$query = $db->createQuery()
+			->select($db->quoteName('workflow_id'))
+			->from($db->quoteName('#__workflow_stages'))
+			->where($db->quoteName('id') . ' = :id')
+			->bind(':id', $stageId, ParameterType::INTEGER);
+
+		$workflowId = (int) $db->setQuery($query)->loadResult();
+
+		return $workflowId > 0 ? $workflowId : null;
+	}
 }

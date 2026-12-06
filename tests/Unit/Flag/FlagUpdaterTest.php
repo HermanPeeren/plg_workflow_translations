@@ -169,4 +169,65 @@ final class FlagUpdaterTest extends TestCase
 
         self::assertSame([20 => 1], $this->flags->flags);
     }
+
+    private const DOCUMENTATION = 7;
+
+    private const EMPTY_WORKFLOW = 8;
+
+    private const NO_WORKFLOW = 99;
+
+    private function withWorkflows(): void
+    {
+        $this->articles->stageWorkflows = [self::DRAFT => self::DOCUMENTATION, self::NO_WORKFLOW => self::EMPTY_WORKFLOW];
+    }
+
+    public function testANewArticleInAChosenWorkflowNeedsNoTranslation(): void
+    {
+        $this->withWorkflows();
+
+        $this->updater->afterCreate(30, 'en-GB', self::DRAFT, [self::DOCUMENTATION]);
+
+        self::assertSame([30 => 1], $this->flags->flags);
+    }
+
+    /**
+     * Translator Feedback's toggle in the form stored 0 first; the workflow decides.
+     */
+    public function testANewArticleInAChosenWorkflowOverridesTheToggle(): void
+    {
+        $this->withWorkflows();
+        $this->flags->flags[30] = 0;
+
+        $this->updater->afterCreate(30, 'en-GB', self::DRAFT, [self::DOCUMENTATION]);
+
+        self::assertSame([30 => 1], $this->flags->flags);
+    }
+
+    public function testANewArticleInAnotherWorkflowIsLeftAlone(): void
+    {
+        $this->withWorkflows();
+
+        $this->updater->afterCreate(30, 'en-GB', self::NO_WORKFLOW, [self::DOCUMENTATION]);
+
+        self::assertSame([], $this->flags->flags);
+    }
+
+    public function testANewArticleInAnotherLanguageIsLeftAlone(): void
+    {
+        $this->withWorkflows();
+
+        $this->updater->afterCreate(30, 'nl-NL', self::DRAFT, [self::DOCUMENTATION]);
+
+        self::assertSame([], $this->flags->flags);
+    }
+
+    public function testNoStageOrNoWorkflowsChosenDoesNothing(): void
+    {
+        $this->withWorkflows();
+
+        $this->updater->afterCreate(30, 'en-GB', null, [self::DOCUMENTATION]);
+        $this->updater->afterCreate(31, 'en-GB', self::DRAFT, []);
+
+        self::assertSame([], $this->flags->flags);
+    }
 }

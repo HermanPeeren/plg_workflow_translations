@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0 (2026-12-06)
+
+- Workflow - Translations: the option *New Articles Need No Translation* (a list of article workflows). A new article starts in its workflow's default stage without a transition, so no transition action could set its flag; in the chosen workflows a new source-language article is now "No need for translation".
+
 ## 1.0.1 (2026-12-06)
 
 - Security review: a database error while setting "No need for translation" after a transition no longer ends in Joomla's error page showing the database's message. It is logged (plg_workflow_translations.php) and the user gets a warning; the transition stands.

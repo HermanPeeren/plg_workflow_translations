@@ -35,6 +35,9 @@ use Yepr\Plugin\Workflow\Translations\Revision\RevisionCopies;
  * - an article that is gone after the transition (an approved revision copy, deleted by
  *   Workflow - Revision) loses its queue row, unless translations are recorded on it.
  *
+ * A new article starts in its workflow's default stage without a transition: in the workflows
+ * chosen for it, afterCreate() makes it "no need for translation".
+ *
  * Translations are only made of articles in the source language, so only those get a flag.
  */
 final class FlagUpdater
@@ -45,6 +48,25 @@ final class FlagUpdater
 		private readonly FlagStore $flags,
 		private readonly string $sourceLanguage
 	) {
+	}
+
+	/**
+	 * A new article: "no need for translation" when it starts in one of these workflows.
+	 *
+	 * @param   int        $articleId   The new article
+	 * @param   string     $language    Its language
+	 * @param   int|null   $stageId     The stage it starts in (its workflow's default stage)
+	 * @param   list<int>  $workflows   The workflows whose new articles need no translation
+	 */
+	public function afterCreate(int $articleId, string $language, ?int $stageId, array $workflows): void
+	{
+		if ($articleId <= 0 || $stageId === null || $language !== $this->sourceLanguage || $workflows === []) {
+			return;
+		}
+
+		if (\in_array($this->articles->workflowOfStage($stageId), $workflows, true)) {
+			$this->flags->set($articleId, 1);
+		}
 	}
 
 	/**

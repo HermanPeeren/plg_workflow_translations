@@ -9,7 +9,7 @@
 	<authorUrl>https://yepr.nl</authorUrl>
 	<packager>Herman Peeren</packager>
 	<packagerurl>https://github.com/HermanPeeren/plg_workflow_translations</packagerurl>
-	<version>1.0.1</version>
+	<version>1.1.0</version>
 	<description>PKG_WORKFLOW_TRANSLATIONS_XML_DESCRIPTION</description>
 	<scriptfile>script.php</scriptfile>
 	<blockChildUninstall>true</blockChildUninstall>

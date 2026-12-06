@@ -92,6 +92,38 @@ describe('Workflow - Translations', () => {
     });
   });
 
+  /**
+   * A new article in the given category and language, saved with "Save"; yields its ID.
+   */
+  const newArticle = (title, catid) => {
+    cy.visit('/administrator/index.php?option=com_content&task=article.add');
+    cy.get('#jform_title').type(title);
+    cy.chooseOption('#jform_catid', catid);
+    cy.chooseOption('#jform_language', 'en-GB');
+    cy.submitTask('article.apply');
+    cy.get('#system-message-container').should('contain.text', 'Article saved');
+
+    return cy.editedId();
+  };
+
+  it('makes a new article in the Documentation workflow "no need for translation"', () => {
+    newArticle(`New draft ${Date.now()} [test]`, site.categories.Pipeline).then((id) => {
+      cy.articleState(id).should((state) => {
+        expect(state.stage).to.eq(site.stages.Draft);
+        expect(state.flag).to.eq(1);
+      });
+    });
+    cy.submitTask('article.cancel');
+  });
+
+  it('leaves a new article in another workflow alone', () => {
+    // Uncategorised (2) uses the Basic Workflow.
+    newArticle(`New general ${Date.now()} [test]`, 2).then((id) => {
+      cy.articleState(id).its('flag').should('eq', null);
+    });
+    cy.submitTask('article.cancel');
+  });
+
   it('makes the transition and warns when the flag cannot be written', () => {
     const article = site.articles.draft;
 
