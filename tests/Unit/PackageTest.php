@@ -52,7 +52,7 @@ final class PackageTest extends TestCase
         self::assertSame('pkg_' . $manifest->packagename, Package::name());
         self::assertSame('plugins', (string) $manifest->files['folder']);
         self::assertSame(
-            ['workflow/translations', 'system/translations'],
+            ['workflow/translations', 'system/translations', 'task/workflowtranslations'],
             array_keys(Package::plugins())
         );
 
@@ -272,7 +272,10 @@ final class PackageTest extends TestCase
         $missing = [];
 
         foreach (array_unique($keys[0]) as $languageKey) {
-            if (!preg_match('/^' . $languageKey . '=/m', $ini) && !preg_match('/^' . $languageKey . '_1=/m', $ini)) {
+            // A task routine's langConstPrefix: the scheduler adds _TITLE and _DESC.
+            $routine = preg_match('/^' . $languageKey . '_TITLE=/m', $ini) && preg_match('/^' . $languageKey . '_DESC=/m', $ini);
+
+            if (!$routine && !preg_match('/^' . $languageKey . '=/m', $ini) && !preg_match('/^' . $languageKey . '_1=/m', $ini)) {
                 $missing[] = $languageKey;
             }
         }

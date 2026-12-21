@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 (2026-12-21)
+
+- System - Translations: the option *Workflow for Translations*. A category in a translation language (not the source language, not All) that names no workflow gets this workflow when it is saved, also when Translator Feedback makes it. Before, such a category could inherit the workflow of a source-language parent, and a plugin like Workflow - Category then moved new translations into that workflow's start category, a draft category of the source language: on guide.joomla.org, 621 Greek translations ended up in the English *Draft* category and gave "not authorised" (403).
+- New: the scheduled task *Workflow - Translations: Repair Translations* (plugin `plg_task_workflowtranslations`). It gives categories in translation languages without a workflow the Workflow for Translations, moves translations from a category of another language to the category of their source article in their own language, gives them the default stage of that category's workflow and puts their permissions (asset) under the category. Articles are not saved again: their text, dates and versions stay. Dry run first; it works in portions (time budget) and goes on in the next run. Translations it cannot place are reported and left as they are.
+- The workflow lists in the plugins' options show the titles of core's workflows ("Basic Workflow") instead of language keys.
+
 ## 1.1.0 (2026-12-06)
 
 - Workflow - Translations: the option *New Articles Need No Translation* (a list of article workflows). A new article starts in its workflow's default stage without a transition, so no transition action could set its flag; in the chosen workflows a new source-language article is now "No need for translation".

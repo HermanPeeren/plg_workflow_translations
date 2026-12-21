@@ -1,8 +1,8 @@
 <?php
 
 /**
- * For the Cypress specs: an article's language, stage, "No need for translation" and
- * revision copy, as JSON.
+ * For the Cypress specs: an article's language, stage, category, modified date, version,
+ * "No need for translation" and revision copy, as JSON.
  *
  *   php tests/cypress/tools/state.php <article id> [<site>]
  *
@@ -38,7 +38,7 @@ $one = static function (string $sql, int $id) use ($db): ?array {
 };
 
 $article = $one(
-    "SELECT c.language, c.state, a.stage_id FROM {$p}content c
+    "SELECT c.language, c.state, c.catid, c.modified, c.version, a.stage_id FROM {$p}content c
        LEFT JOIN {$p}workflow_associations a ON a.item_id = c.id AND a.extension = 'com_content.article'
       WHERE c.id = ?",
     $id
@@ -52,6 +52,9 @@ echo json_encode([
     'language' => $article['language'] ?? null,
     'state'    => isset($article['state']) ? (int) $article['state'] : null,
     'stage'    => isset($article['stage_id']) ? (int) $article['stage_id'] : null,
+    'category' => isset($article['catid']) ? (int) $article['catid'] : null,
+    'modified' => $article['modified'] ?? null,
+    'version'  => isset($article['version']) ? (int) $article['version'] : null,
     'flag'     => $queue === null ? null : (int) $queue['do_not_translate'],
     'copy'     => $revision === null ? null : (int) $revision['copy_id'],
 ]) . "\n";

@@ -23,6 +23,7 @@
         "psr-4": {
             "Yepr\\Plugin\\Workflow\\Translations\\": "src/plugins/workflow/translations/src/",
             "Yepr\\Plugin\\System\\Translations\\": "src/plugins/system/translations/src/",
+            "Yepr\\Plugin\\Task\\WorkflowTranslations\\": "src/plugins/task/workflowtranslations/src/",
             "Yepr\\Plugin\\Workflow\\Translations\\Tests\\": "tests/"
         }
     },

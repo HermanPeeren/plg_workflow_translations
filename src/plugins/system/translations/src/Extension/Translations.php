@@ -12,9 +12,13 @@ namespace Yepr\Plugin\System\Translations\Extension;
 
 use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Component\ComponentHelper;
+use Joomla\CMS\Event\Model\BeforeSaveEvent;
 use Joomla\CMS\Language\Multilanguage;
 use Joomla\CMS\Plugin\CMSPlugin;
+use Joomla\CMS\Table\Category;
 use Joomla\Event\SubscriberInterface;
+use Joomla\Registry\Registry;
+use Yepr\Plugin\System\Translations\Category\TranslationWorkflow;
 use Yepr\Plugin\System\Translations\Filter\SourceLanguageDefault;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -22,12 +26,19 @@ use Yepr\Plugin\System\Translations\Filter\SourceLanguageDefault;
 // phpcs:enable PSR1.Files.SideEffects
 
 /**
- * System - Translations: the Articles list opens filtered on the source language.
+ * System - Translations: the Articles list opens filtered on the source language, and a
+ * category of translated articles gets the workflow for translations.
  *
  * Part of the package Workflow - Translations, for sites that combine an article workflow with
- * Translator Feedback (com_translations). It uses the list's own Language filter, so the
- * filter shows as active and can be cleared to see the other articles. A workflow plugin is
- * not loaded early enough on the list page, hence a system plugin.
+ * Translator Feedback (com_translations).
+ *
+ * - The Articles list uses its own Language filter, so the filter shows as active and can be
+ *   cleared to see the other articles. A workflow plugin is not loaded early enough on the list
+ *   page, hence a system plugin.
+ * - A category saved in a translation language that names no workflow of its own gets the
+ *   option "Workflow for Translations" (see TranslationWorkflow). Translator Feedback makes
+ *   such categories in its translate task, where workflow plugins may not be loaded yet when
+ *   the category is saved: a system plugin always is.
  */
 final class Translations extends CMSPlugin implements SubscriberInterface
 {
@@ -37,11 +48,48 @@ final class Translations extends CMSPlugin implements SubscriberInterface
 	private const STATE = 'com_content.articles.filter';
 
 	/**
+	 * The context of a category saved through com_categories' model.
+	 */
+	private const CATEGORY_CONTEXT = 'com_categories.category';
+
+	/**
 	 * @return  array<string, string>
 	 */
 	public static function getSubscribedEvents(): array
 	{
-		return ['onAfterRoute' => 'onAfterRoute'];
+		return [
+			'onAfterRoute'        => 'onAfterRoute',
+			'onContentBeforeSave' => 'onContentBeforeSave',
+		];
+	}
+
+	/**
+	 * A category of articles in a translation language that names no workflow gets the
+	 * workflow for translations, before it is stored.
+	 */
+	public function onContentBeforeSave(BeforeSaveEvent $event): void
+	{
+		$workflow = (int) $this->params->get('translation_workflow', 0);
+		$table    = $event->getItem();
+
+		if (
+			$workflow <= 0
+			|| $event->getContext() !== self::CATEGORY_CONTEXT
+			|| !$table instanceof Category
+			|| (string) $table->extension !== 'com_content'
+			|| !ComponentHelper::isEnabled('com_translations')
+		) {
+			return;
+		}
+
+		$params = new Registry($table->params ?? '');
+		$source = (string) ComponentHelper::getParams('com_translations')->get('source_language', 'en-GB');
+		$new    = TranslationWorkflow::for((string) $table->language, $source, $params->get('workflow_id'), $workflow);
+
+		if ($new !== null) {
+			$params->set('workflow_id', (string) $new);
+			$table->params = $params->toString();
+		}
 	}
 
 	/**

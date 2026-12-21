@@ -47,8 +47,38 @@ If your site uses only one of them, you don't need this package.
 - It only works on a multilingual site (System - Language Filter enabled), because only
   there can the Language filter be seen and cleared.
 
+- A category of articles in a **translation language** (not the source language, not All)
+  that names no workflow of its own gets the **Workflow for Translations** when it is saved,
+  also when Translator Feedback makes it. Otherwise it may inherit the workflow of a
+  source-language parent, and a plugin like Workflow - Category moves every new translation
+  in it to that workflow's start category: a draft category in the source language, where
+  visitors are not authorised to read it. A category that names a workflow keeps it. The
+  option is *None* by default.
+
 A workflow plugin is loaded too late on the list page to set a filter, so the filter needs a
-system plugin. That is why this is a package of two plugins.
+system plugin.
+
+**Task - Workflow - Translations** (`plg_task_workflowtranslations`)
+
+The scheduled task **Workflow - Translations: Repair Translations** repairs what happened
+before the Workflow for Translations was set:
+
+1. a category in a translation language that names no workflow gets the Workflow for
+   Translations (when it is set);
+2. a translation in a category of another language moves to the category of its source
+   article, in its own language: the associated category in that language, or the source
+   category itself when that is for All languages;
+3. a translation whose stage is not in its category's workflow gets that workflow's default
+   stage;
+4. a translation's permissions (its asset) go under its category.
+
+Articles are not saved again, so Translator Feedback does not take a repair for an edit, and
+their text, dates and versions stay as they are. A translation without a category to go to
+(no associated source article, no category in its language, or its alias taken there) is
+reported in the log and left as it is. The task runs as a **dry run** until you switch that
+off. It works in portions: when its **time budget** (20 seconds) is used, it stops and the
+scheduler runs it again on the next tick, until the log says "All done". Run it again
+afterwards: "Nothing to repair" means everything is in place.
 
 ## How it is used on guide.joomla.org
 
@@ -65,6 +95,12 @@ New articles start in Draft without a transition. In the plugin's options, *New 
 Need No Translation* is set to the Documentation Contributions Workflow. General articles
 (Empty Workflow) stay translatable.
 
+Translations need no workflow of their own: *Workflow for Translations* is the Empty
+Workflow. Workflow - Category moves new articles in the Documentation Contributions
+Workflow to its start category *Draft*. Before 1.2.0, the Greek *Public* category inherited
+that workflow from its English parent *Documentation*, so all Greek translations went to
+the English Draft category. Repair Translations put them back.
+
 ## Requirements
 
 Joomla 6, PHP 8.3, Translator Feedback (`com_translations`) installed and enabled. Workflow -
@@ -74,12 +110,17 @@ Revision is optional.
 
 Download `pkg_workflow_translations-<version>.zip` from the
 [releases](https://github.com/HermanPeeren/plg_workflow_translations/releases) and install
-it with *System → Install → Extensions*. Both plugins are enabled on install. Then:
+it with *System → Install → Extensions*. The plugins are enabled on install (an update to
+1.2.0 enables the new task plugin). Then:
 
 1. open your article workflow's transitions and set *No need for translation* where it
    should change;
 2. in *Workflow - Translations*, choose the workflows whose new articles need no
-   translation.
+   translation;
+3. in *System - Translations*, choose the *Workflow for Translations* (usually a workflow
+   without stages to go through);
+4. add a scheduled task *Workflow - Translations: Repair Translations*, run it as a dry run,
+   read the log, then switch off *Dry Run* and run it until the log says "All done".
 
 ## Development
 

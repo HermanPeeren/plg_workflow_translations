@@ -6,9 +6,9 @@
 
 ```
 src/
-  pkg_workflow_translations.xml         the package manifest: the two plugins, as folders
+  pkg_workflow_translations.xml         the package manifest: the three plugins, as folders
   script.php                            install script (a service provider): Joomla 6 / PHP 8.3 checks;
-                                        enables both plugins on a new install
+                                        enables the plugins on a new install, the task plugin on an update
   language/en-GB/                       pkg_workflow_translations.sys.ini
   plugins/workflow/translations/
     translations.xml                    the plugin's manifest
@@ -26,8 +26,20 @@ src/
   plugins/system/translations/
     translations.xml, services/provider.php, language/en-GB/
     src/
-      Extension/Translations.php        onAfterRoute: the Articles list's Language filter
-      Filter/SourceLanguageDefault.php  when to set it (plain PHP)
+      Extension/Translations.php        onAfterRoute: the Articles list's Language filter;
+                                        onContentBeforeSave: a translated category's workflow
+      Filter/SourceLanguageDefault.php  when to set the filter (plain PHP)
+      Category/TranslationWorkflow.php  which workflow a category gets (plain PHP)
+  plugins/task/workflowtranslations/
+    workflowtranslations.xml, services/provider.php, language/en-GB/
+    forms/repair.xml                    the task's options: Dry Run, Time Budget
+    src/
+      Extension/WorkflowTranslations.php  the task routine workflowtranslations.repair
+      Repair/Planner.php                what to change (plain PHP; reads, changes nothing)
+      Repair/Repairer.php               does it, or logs it (dry run), within the time budget
+      Repair/Site.php                   interface; Database/DatabaseSite: categories, articles,
+                                        associations, workflows
+      Repair/Writer.php                 interface; Database/DatabaseWriter: the changes
 tests/
   Unit/                                 PHPUnit, no Joomla, no database (fakes in tests/Support)
   cypress/                              specs against the development site
@@ -36,7 +48,9 @@ tools/                                  install-local.php, setup-test-site.php, 
 updates-package.xml                     the update server (Joomla reads it from main)
 ```
 
-The namespaces are `Yepr\Plugin\Workflow\Translations` and `Yepr\Plugin\System\Translations`.
+The namespaces are `Yepr\Plugin\Workflow\Translations`, `Yepr\Plugin\System\Translations` and
+`Yepr\Plugin\Task\WorkflowTranslations`. The task plugin uses the system plugin's
+`TranslationWorkflow`: the package installs them together.
 
 ## How it fits with the other extensions
 
@@ -77,6 +91,27 @@ with a transition, the transition runs afterwards and its action applies on top.
 In general, an article gets the transition's value only if it is in the transition's target
 stage after the transition. That leaves out the original when a revision starts, and any
 article another plugin kept back.
+
+**Workflow for Translations.** Core gives a new article the default stage of its category's
+workflow, and looks for that workflow up the category tree: a category that names no
+workflow (`workflow_id` missing or `inherit`) takes its parent's. Any other value that is not
+an ID, such as `use_default` or Translator Feedback's `use_inherited`, means the default
+workflow. On the guide, the Greek *Public* that Translator Feedback made had the English
+*Documentation* as its parent and no `workflow_id`, so it had the Documentation workflow. Workflow - Category then moved each new Greek article to that
+workflow's start category, in `onContentBeforeSave`, before core assigned the stage.
+System - Translations sets `workflow_id` in `onContentBeforeSave` of the category
+(`com_categories.category`, the bound table) when the category names no workflow. It does
+not change an article: when an article is saved its stage comes later than any event a
+plugin can use, so the category is the place to fix it.
+
+**The repair writes the tables directly** (`DatabaseWriter`): `catid`, the workflow
+association, and the asset moved with core's `Asset::moveByReference()`, as `Table::store()`
+does when an article changes category. Saving the articles through the model would send
+content events: Translator Feedback would see an edited translation, Workflow - Category
+would move it back to its start category, and the modified date and version would change. A
+run plans from the site as it is, so the next run starts where the last one stopped. Each
+asset move rewrites part of the nested set: on a copy of the guide (8,500 assets) about
+0.5 s per article locally, 40 articles per 20-second run.
 
 **Order with Translator Feedback's toggle.** When an article is saved with a transition,
 com_content saves first (Translator Feedback stores the toggle from the form), then runs
@@ -140,7 +175,7 @@ Translator Feedback's queue table fail with a MySQL trigger
 
 ## Releasing
 
-1. Bump `<version>` in the three manifests (the package and both plugins; `PackageTest`
+1. Bump `<version>` in the four manifests (the package and its three plugins; `PackageTest`
    checks that they match) and add the version to `CHANGELOG.md`.
 2. Go through the checklist in [security-review.md](security-review.md) and set its "Last
    full review" line to the new version.
@@ -166,3 +201,12 @@ package, attaches it to a GitHub release, and adds it to `updates-package.xml` o
   event, so a copy gets no flag from *New Articles Need No Translation*.
 - **A transition stopped by another plugin** sends no `onWorkflowAfterTransition`, so nothing
   changes.
+- **Translations of articles still in the pipeline** are not repaired. Their source article
+  is in a category that has no translation (on the guide: *Review*), so the task reports them
+  and leaves them. Whether they should exist at all is a matter for *New Articles Need No
+  Translation* and the transitions; the repair does not delete or unpublish anything.
+- **An article open in the editor** while the repair moves it gets its old category back
+  when it is saved, because the form still has it. Run the repair when nobody is editing
+  translations, or run it again afterwards.
+- **The repair's log is in English.** Its lines are built from titles and numbers; only the
+  options and the fixed messages are language strings.

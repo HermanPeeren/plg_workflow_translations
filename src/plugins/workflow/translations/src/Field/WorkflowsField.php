@@ -10,6 +10,7 @@
 
 namespace Yepr\Plugin\Workflow\Translations\Field;
 
+use Joomla\CMS\Factory;
 use Joomla\CMS\Form\Field\ListField;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
@@ -37,6 +38,9 @@ final class WorkflowsField extends ListField
 	protected function getOptions()
 	{
 		$options = [];
+
+		// The titles of core's workflows are language keys of com_workflow.
+		Factory::getApplication()->getLanguage()->load('com_workflow', JPATH_ADMINISTRATOR);
 
 		try {
 			$db        = $this->getDatabase();

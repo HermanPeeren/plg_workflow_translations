@@ -12,6 +12,8 @@ parameters:
         - src/plugins/workflow/translations/services
         - src/plugins/system/translations/src
         - src/plugins/system/translations/services
+        - src/plugins/task/workflowtranslations/src
+        - src/plugins/task/workflowtranslations/services
         - src/script.php
         - tests
         - build
@@ -37,6 +39,7 @@ parameters:
             message: '#(Parameter \#[12] \$\w+ of method Joomla\\Database\\QueryInterface::(from|delete|update|insert|select|where|set|whereIn|whereNotIn|join|order)\(\) expects .+, array\|string given|Binary operation "\." between .*array\|string.* results in an error)#'
             paths:
                 - src/plugins/workflow/translations/src
+                - src/plugins/task/workflowtranslations/src
                 - tools/setup-test-site.php
 
     treatPhpDocTypesAsCertain: false

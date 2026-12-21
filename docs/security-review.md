@@ -9,7 +9,7 @@ This review is a **release step**: before you tag a version, go through the chec
 the end. `tests/Unit/SecurityTest.php` tests the rules that can be checked automatically on
 every run (they are part of `composer test`, and so of CI).
 
-Last full review: 1.1.0, 2026-12-06.
+Last full review: 1.2.0, 2026-12-21.
 
 1.0.0 was released with this file written along with the code, not as a separate review.
 The first full review was done for 1.0.1 and found one issue; see "Findings".
@@ -23,11 +23,16 @@ The first full review was done for 1.0.1 and found one issue; see "Findings".
 | The Articles list request | Any backend user who opens the list | System - Translations reads `option`, `view`, `task` and `layout` with `getCmd()`, and only checks whether a `filter` array is there. It stores one value in the user's own session: the source language from Translator Feedback's settings. |
 | The plugin option *Articles List in Source Language* | A user who may manage plugins | Radio button, `filter="integer"` |
 | The plugin option *New Articles Need No Translation* | A user who may manage plugins | Workflow IDs, `filter="intarray"`, and only IDs > 0 are used. The list is read from `#__workflows` with a bound query; its titles go through `HTMLHelper::_('select.option')`, which escapes them in the form. |
+| The plugin option *Workflow for Translations* (System - Translations) | A user who may manage plugins | A workflow ID, `filter="integer"`; only an ID > 0 is used. The list is the same `Workflows` field as above. |
+| A category being saved | Any user who may create or edit categories (core's form, token and permissions) | `onContentBeforeSave` of `com_categories.category`: the plugin reads the bound table's extension, language and `params`, and only sets `workflow_id` when the category names none. A user who may save the category may choose a workflow there anyway. |
+| The task's options *Dry Run* and *Time Budget* | A user who may manage scheduled tasks | Radio and number, both `filter="integer"`; the budget is used as at least 1 second. |
+| Running the task | The scheduler: *Run Test* or the lazy scheduler in the browser, web cron, or the CLI | Core's scheduler checks who may run a task (`core.testrun` for Run Test, the web cron key). The task reads nothing from the request: only its options, Translator Feedback's `source_language` and the option of System - Translations. |
 | A new article being saved | Any user who may create articles (core's form, token and permissions) | `onContentAfterSave`: the plugin reads the saved table's ID, language and category, and works out the stage with core's `Workflow::getDefaultStageByCategory()`. Nothing is read from the request. |
 | Data of the other extensions | Translator Feedback's settings (`source_language`), `#__translations_queue`, `#__workflow_revisions`, `#__content`, `#__workflow_associations` | Read with bound queries; values cast to int or string |
 
 The package has no entry points of its own: no controller, no AJAX endpoint, no form posted
-to the package, no uploads, no superglobals, no output.
+to the package, no uploads, no superglobals, no output. The task's log goes to Joomla's log
+(`joomla_scheduler.php`) through `logTask()`.
 
 ## Fundamentals
 
@@ -43,7 +48,7 @@ to the package, no uploads, no superglobals, no output.
 
 | Risk | Finding |
 |---|---|
-| XSS | The package outputs nothing: no layouts, no HTML. Its one message is a language string (`Text::_()`), with no data in it. `SecurityTest::testMessagesAreLanguageStrings` checks this. The form labels and options are language strings. |
+| XSS | The package outputs nothing: no layouts, no HTML. The task's log lines contain article and category titles; they go to Joomla's log file as text, not into a page. Its one message is a language string (`Text::_()`), with no data in it. `SecurityTest::testMessagesAreLanguageStrings` checks this. The form labels and options are language strings. |
 | SQL injection | See below. |
 | File uploads | None. The only file written is Joomla's own log file, through `Log`. |
 | CSRF | No own forms. The state changes (the transition) go through core's controllers, which check the token. System - Translations changes the session on a GET, without a token: it only sets the default Language filter of the user's own list, and only when the user has not chosen one. A forged request could at most set a filter on someone's list that they can clear. That is accepted. |
@@ -68,11 +73,19 @@ presence); no `$_GET` / `$_POST` / `$_SERVER` (`SecurityTest` checks this).
   Core only runs a transition on articles that have a workflow association in the transition's
   workflow. So a user cannot point the delete at arbitrary IDs, and at worst it would remove
   an orphaned row.
+- The repair task writes core's tables, only for articles and categories it read itself:
+  `#__categories.params` (only `workflow_id`, through `Registry`), `#__content.catid`,
+  `#__workflow_associations.stage_id` (update, or insert when an article has none) and
+  `#__assets` through core's `Asset::moveByReference()`. It skips trashed articles and
+  categories, never deletes anything, and moves an article only to a category associated
+  with its source article's category (or that category itself when it is for All). It
+  moves no article into a category where another article has its alias.
 
 ## Forms and validation
 
 `forms/action.xml`: the field is a list with `filter="cmd"` and `validate="options"`, so only
-`''`, `'1'` or `'0'` is stored. The plugin's setting is `filter="integer"`. `SecurityTest`
+`''`, `'1'` or `'0'` is stored. The plugins' settings and the task's options
+(`forms/repair.xml`) are `filter="integer"` or `filter="intarray"`. `SecurityTest`
 checks that every field is filtered.
 
 ## Access control
@@ -85,11 +98,22 @@ checks that every field is filtered.
   check (whoever may edit the article may switch it). So the package gives no user more than
   they already had.
 - **System - Translations** only sets a default filter. It changes no permission and shows
-  nothing that the list would not show without it.
+  nothing that the list would not show without it. On a category save it only fills in a
+  workflow the saving user could have chosen in the same form.
+- **The repair task** runs with the rights of the scheduler, not of a user: it changes
+  articles' category, stage and asset place without a check per article. Only someone who
+  may manage scheduled tasks can add or run it, and it only moves translations to the
+  category their source article implies. Moving the asset under the new category gives the
+  article that category's permissions, which is what saving it there in the editor does.
 
 ## Error handling
 
 Errors are handled so they disclose nothing, and the transition is not lost.
+
+The repair task catches a failed write (`RuntimeException`, which includes the database's
+own exceptions), logs it with its message in the task's log (visible to administrators
+only) and ends the run as failed; the changes before it stand, and the next run starts from
+the site as it is.
 
 ## Findings
 

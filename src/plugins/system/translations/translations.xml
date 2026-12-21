@@ -6,7 +6,7 @@
 	<copyright>Copyright (C) 2026 Yepr, Herman Peeren. All rights reserved.</copyright>
 	<license>GNU General Public License version 3 or later; see LICENSE.txt</license>
 	<authorUrl>https://yepr.nl</authorUrl>
-	<version>1.1.0</version>
+	<version>1.2.0</version>
 	<description>PLG_SYSTEM_TRANSLATIONS_XML_DESCRIPTION</description>
 	<namespace path="src">Yepr\Plugin\System\Translations</namespace>
 
@@ -18,7 +18,7 @@
 
 	<config>
 		<fields name="params">
-			<fieldset name="basic">
+			<fieldset name="basic" addfieldprefix="Yepr\Plugin\Workflow\Translations\Field">
 				<field
 					name="articles_source_language"
 					type="radio"
@@ -30,6 +30,16 @@
 					>
 					<option value="0">JNO</option>
 					<option value="1">JYES</option>
+				</field>
+				<field
+					name="translation_workflow"
+					type="Workflows"
+					label="PLG_SYSTEM_TRANSLATIONS_FIELD_TRANSLATION_WORKFLOW_LABEL"
+					description="PLG_SYSTEM_TRANSLATIONS_FIELD_TRANSLATION_WORKFLOW_DESC"
+					default="0"
+					filter="integer"
+					>
+					<option value="0">JNONE</option>
 				</field>
 			</fieldset>
 		</fields>

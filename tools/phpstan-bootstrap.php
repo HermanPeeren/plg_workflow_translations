@@ -14,3 +14,6 @@ declare(strict_types=1);
 
 // Where core's WorkflowPluginTrait looks for a plugin's forms/action.xml.
 \define('JPATH_PLUGINS', __DIR__ . '/../joomla/plugins');
+
+// Where the administrator's language files are, which the plugins load com_workflow's from.
+\define('JPATH_ADMINISTRATOR', __DIR__ . '/../joomla/administrator');

@@ -22,9 +22,10 @@ use Joomla\DI\ServiceProviderInterface;
 /**
  * Install script of the package Workflow - Translations.
  *
- * Refuses a site it cannot run on. On a new install both plugins are enabled: they do
- * nothing while Translator Feedback is not installed and enabled, and Workflow - Translations
- * only acts on transitions that are given its action.
+ * Refuses a site it cannot run on. On a new install the plugins are enabled: they do
+ * nothing while Translator Feedback is not installed and enabled, Workflow - Translations
+ * only acts on transitions that are given its action, and the task plugin only offers a task
+ * type. The task plugin came in 1.2.0, so an update enables it too.
  */
 return new class () implements ServiceProviderInterface {
 	public function register(Container $container): void
@@ -87,27 +88,34 @@ return new class () implements ServiceProviderInterface {
 
 				public function postflight(string $type, InstallerAdapter $adapter): bool
 				{
+					if ($type === 'update') {
+						$this->enable('task', 'workflowtranslations');
+
+						return true;
+					}
+
 					if ($type !== 'install' && $type !== 'discover_install') {
 						return true;
 					}
 
 					$this->enable('workflow');
 					$this->enable('system');
+					$this->enable('task', 'workflowtranslations');
 
 					$this->app?->enqueueMessage(
-						'Workflow - Translations and System - Translations are installed and enabled. Give the transitions of '
-						. 'your article workflow the action "No need for translation" where it should change.',
+						'Workflow - Translations, System - Translations and the task Repair Translations are installed and '
+						. 'enabled. Give the transitions of your article workflow the action "No need for translation" where it '
+						. 'should change, and choose the Workflow for Translations in System - Translations.',
 						'notice'
 					);
 
 					return true;
 				}
 
-				private function enable(string $group): void
+				private function enable(string $group, string $element = 'translations'): void
 				{
 					$db      = Factory::getContainer()->get(DatabaseInterface::class);
 					$type    = 'plugin';
-					$element = 'translations';
 					$one     = 1;
 					$query   = $db->createQuery()
 						->update($db->quoteName('#__extensions'))

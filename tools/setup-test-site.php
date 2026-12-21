@@ -20,8 +20,14 @@
  * - categories "Documentation [test]" (that workflow) with "In the Pipeline [test]" and its
  *   Revision Draft and Revision Review under it;
  * - Workflow - Revision enabled with those categories, only in that workflow;
- * - both plugins of this package enabled; new articles in that workflow need no translation;
- * - test articles: a draft, a placed article (published, "No" recorded), and a Dutch article.
+ * - the plugins of this package enabled; new articles in that workflow need no translation;
+ *   the Workflow for Translations is the Basic Workflow;
+ * - test articles: a draft, a placed article (published, "No" recorded), and a Dutch article;
+ * - what went wrong on the guide, for the repair task: English categories "Public en-GB [test]"
+ *   and "Draft en-GB [test]" (under the pipeline), a Dutch "Publiek [test]" associated with the
+ *   English Public, under Documentation and without a workflow of its own, and a Dutch
+ *   translation of an English article that sits in the English Draft, in the Draft stage;
+ * - no categories "... saved [test]" and no scheduled tasks "... [test]" (the specs make them).
  *
  * Prints the IDs as JSON for the specs. Only for a development site: it writes to the
  * database directly.
@@ -245,10 +251,13 @@ foreach ($transitions as $title => [$from, $to, $options]) {
 }
 
 // The categories.
-$category = static function (string $title, int $parentId, array $params) use ($db, $find): int {
+$category = static function (string $title, int $parentId, array $params, string $language = '*') use ($db, $find, $update): int {
     $id = $find('#__categories', $title, ['parent_id' => $parentId]);
 
     if ($id !== 0) {
+        // Back to how it was made: the repair task changes the workflow.
+        $update('#__categories', ['id' => $id, 'params' => json_encode($params)], 'id');
+
         return $id;
     }
 
@@ -260,7 +269,7 @@ $category = static function (string $title, int $parentId, array $params) use ($
         'extension'   => 'com_content',
         'published'   => 1,
         'access'      => 1,
-        'language'    => '*',
+        'language'    => $language,
         'description' => '',
         'params'      => json_encode($params),
         'metadata'    => '{}',
@@ -283,7 +292,27 @@ $categories    = [
     'Public'          => $category('Public [test]', $documentation, ['workflow_id' => 'inherit']),
     'Revision Draft'  => $category('Revision Draft [test]', $pipeline, ['workflow_id' => 'inherit']),
     'Revision Review' => $category('Revision Review [test]', $pipeline, ['workflow_id' => 'inherit']),
+    'Public en-GB'    => $category('Public en-GB [test]', $documentation, ['workflow_id' => 'inherit'], 'en-GB'),
+    'Draft en-GB'     => $category('Draft en-GB [test]', $pipeline, ['workflow_id' => 'inherit'], 'en-GB'),
+    // As Translator Feedback made the Greek Public on the guide: no workflow of its own.
+    'Publiek'         => $category('Publiek [test]', $documentation, [], 'nl-NL'),
 ];
+
+// The categories the specs save, and the tasks they make.
+foreach ($db->setQuery("SELECT id FROM {$p}categories WHERE title LIKE '% saved [test]'")->loadColumn() as $id) {
+    $table = new Category($db);
+
+    if (!$table->load((int) $id) || !$table->delete((int) $id)) {
+        throw new RuntimeException('Delete category ' . $id);
+    }
+}
+
+$execute("DELETE FROM {$p}scheduler_tasks WHERE title LIKE '%[test]%'");
+
+// The Dutch Public is the translation of the English Public.
+$execute("DELETE FROM {$p}associations WHERE `key` IN ('test-category', 'test-article')");
+$insert('#__associations', ['id' => $categories['Public en-GB'], 'context' => 'com_categories.item', 'key' => 'test-category'], null);
+$insert('#__associations', ['id' => $categories['Publiek'], 'context' => 'com_categories.item', 'key' => 'test-category'], null);
 
 // Workflow - Revision, only in this workflow.
 $extension('plugin', 'workflow', 'revision', 1, [
@@ -303,7 +332,8 @@ $extension('plugin', 'content', 'revision', 1);
 
 // This package.
 $extension('plugin', 'workflow', 'translations', 1, ['new_no_need_workflows' => [(string) $workflowId]]);
-$extension('plugin', 'system', 'translations', 1, ['articles_source_language' => 1]);
+$extension('plugin', 'system', 'translations', 1, ['articles_source_language' => 1, 'translation_workflow' => 1]);
+$extension('plugin', 'task', 'workflowtranslations', 1);
 
 // Start the test articles afresh.
 $old = array_map('intval', $db->setQuery("SELECT id FROM {$p}content WHERE title LIKE '%[test]%'")->loadColumn());
@@ -339,7 +369,13 @@ $articles   = [
     'draft'  => $article('Draft article [test]', $categories['Pipeline'], $stages['Draft'], 'en-GB', 0),
     'placed' => $article('Placed article [test]', $categories['Public'], $stages['Placed in Documentation'], 'en-GB', 1),
     'dutch'  => $article('Nederlands artikel [test]', 2, $basicStage, 'nl-NL', 1),
+    // A translation that Workflow - Category moved to the English Draft.
+    'source'      => $article('Source article [test]', $categories['Public en-GB'], $stages['Placed in Documentation'], 'en-GB', 1),
+    'translation' => $article('Vertaald artikel [test]', $categories['Draft en-GB'], $stages['Draft'], 'nl-NL', 1),
 ];
+
+$insert('#__associations', ['id' => $articles['source'], 'context' => 'com_content.item', 'key' => 'test-article'], null);
+$insert('#__associations', ['id' => $articles['translation'], 'context' => 'com_content.item', 'key' => 'test-article'], null);
 
 // The placed article may be translated, and says so.
 $insert('#__translations_queue', [
@@ -348,6 +384,7 @@ $insert('#__translations_queue', [
 
 echo json_encode([
     'workflow'    => $workflowId,
+    'basicStage'  => $basicStage,
     'stages'      => $stages,
     'categories'  => $categories,
     'transitions' => $transitionIds,
