@@ -9,8 +9,8 @@ This review is a **release step**: before you tag a version, go through the chec
 the end. `tests/Unit/SecurityTest.php` tests the rules that can be checked automatically on
 every run (they are part of `composer test`, and so of CI).
 
-Last full review: 1.2.0, 2026-12-21. 1.3.0 (2026-12-30): only its change was reviewed, the
-hidden Edit link of translations; no findings.
+Last full review: 1.3.0, 2026-12-30. No findings in the package. `SecurityTest` did not check
+the fields of the repair task's form (`forms/repair.xml`), which are filtered; now it does.
 
 1.0.0 was released with this file written along with the code, not as a separate review.
 The first full review was done for 1.0.1 and found one issue; see "Findings".

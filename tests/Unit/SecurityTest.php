@@ -101,12 +101,16 @@ final class SecurityTest extends TestCase
     }
 
     /**
-     * Every field of the transition actions is filtered: they are stored in the
-     * transition's options and read back by the plugin.
+     * Every field of the plugins' forms is filtered: the transition action, stored in the
+     * transition's options, and the options of the repair task.
      */
-    public function testEveryActionFieldIsFiltered(): void
+    public function testEveryFormFieldIsFiltered(): void
     {
-        foreach (glob(Package::pluginDir() . '/forms/*.xml') ?: [] as $file) {
+        $files = glob(self::SRC . '/plugins/*/*/forms/*.xml') ?: [];
+
+        self::assertCount(2, $files, 'action.xml and repair.xml');
+
+        foreach ($files as $file) {
             $form = simplexml_load_file($file);
 
             self::assertInstanceOf(\SimpleXMLElement::class, $form);
