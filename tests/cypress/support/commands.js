@@ -105,3 +105,16 @@ Cypress.Commands.add('submitTask', (task) => {
  * The ID of the item in the edit form that is open now.
  */
 Cypress.Commands.add('editedId', () => cy.get('#jform_id, input[name="jform[id]"]').first().invoke('val').then((id) => Number(id)));
+
+/**
+ * Sign in to the site as the administrator (a Super User).
+ */
+Cypress.Commands.add('loginToSite', () => {
+  cy.session(['joomla-site', Cypress.env('adminUser')], () => {
+    cy.visit('/index.php?option=com_users&view=login');
+    cy.get('#username').type(Cypress.env('adminUser'));
+    cy.get('#password').type(Cypress.env('adminPassword'), { log: false });
+    cy.get('#com-users-login__form button[type="submit"]').click();
+    cy.get('input[name="task"][value="user.logout"]', { timeout: 20000 }).should('exist');
+  });
+});

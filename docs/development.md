@@ -27,7 +27,9 @@ src/
     translations.xml, services/provider.php, language/en-GB/
     src/
       Extension/Translations.php        onAfterRoute: the Articles list's Language filter;
-                                        onContentBeforeSave: a translated category's workflow
+                                        onContentBeforeSave: a translated category's workflow;
+                                        onContentPrepare: no Edit link at a translation
+      Article/EditLink.php              which articles show no Edit link (plain PHP)
       Filter/SourceLanguageDefault.php  when to set the filter (plain PHP)
       Category/TranslationWorkflow.php  which workflow a category gets (plain PHP)
   plugins/task/workflowtranslations/

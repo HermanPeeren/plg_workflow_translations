@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0 (2026-12-30)
+
+- System - Translations: translations show no Edit link on the site (option *Hide Edit Link of Translations*, on by default, also after an update). Translations are edited in Translator Feedback. It applies to every article in a language other than the source language and not All, for all users, in the article, category, featured and archive views. Only the link is hidden: permissions do not change. For the Revise button, set *Revise Only in Language* of Workflow - Revision to the source language of Translator Feedback.
+
 ## 1.2.0 (2026-12-21)
 
 - System - Translations: the option *Workflow for Translations*. A category in a translation language (not the source language, not All) that names no workflow gets this workflow when it is saved, also when Translator Feedback makes it. Before, such a category could inherit the workflow of a source-language parent, and a plugin like Workflow - Category then moved new translations into that workflow's start category, a draft category of the source language: on guide.joomla.org, 621 Greek translations ended up in the English *Draft* category and gave "not authorised" (403).

@@ -55,6 +55,13 @@ If your site uses only one of them, you don't need this package.
   visitors are not authorised to read it. A category that names a workflow keeps it. The
   option is *None* by default.
 
+- On the site, **translations show no Edit link**, also not to Super Users: translators edit
+  them in Translator Feedback. Articles in the source language and for All languages keep
+  their link. The option *Hide Edit Link of Translations* turns this off. Only the link is
+  hidden: who may edit an article does not change. Workflow - Revision has its own option for
+  its Revise button: set *Revise Only in Language* to the source language of Translator
+  Feedback.
+
 A workflow plugin is loaded too late on the list page to set a filter, so the filter needs a
 system plugin.
 

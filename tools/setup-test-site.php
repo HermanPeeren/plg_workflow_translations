@@ -10,7 +10,7 @@
  * (articles with "[test]" in the title, their revisions and their queue rows).
  *
  * - workflows switched on for articles; the site multilingual (System - Language Filter, and
- *   a content language nl-NL beside en-GB);
+ *   a content language nl-NL beside en-GB, with a stub of the Dutch site language);
  * - Translator Feedback with en-GB as its source language, and its content plugin enabled;
  * - a workflow "Documentation Contributions [test]" with the stages of the guide (Draft,
  *   Under Review, Ready to be Scheduled, Placed in Documentation, Rejected, Revision Draft,
@@ -22,7 +22,8 @@
  * - Workflow - Revision enabled with those categories, only in that workflow;
  * - the plugins of this package enabled; new articles in that workflow need no translation;
  *   the Workflow for Translations is the Basic Workflow;
- * - test articles: a draft, a placed article (published, "No" recorded), and a Dutch article;
+ * - test articles: a draft, a placed article (published, "No" recorded), a Dutch article, and
+ *   an English one and one for all languages outside the Documentation workflow;
  * - what went wrong on the guide, for the repair task: English categories "Public en-GB [test]"
  *   and "Draft en-GB [test]" (under the pipeline), a Dutch "Publiek [test]" associated with the
  *   English Public, under Documentation and without a workflow of its own, and a Dutch
@@ -174,6 +175,42 @@ if ((int) $db->setQuery("SELECT COUNT(*) FROM {$p}languages WHERE lang_code = 'n
         'published' => 1, 'access' => 1, 'ordering' => 2,
     ];
     $db->insertObject('#__languages', $language);
+}
+
+// Dutch as a site language, or the language filter shows no Dutch article. A stub (Joomla falls
+// back to English texts), not a language pack: nothing is downloaded.
+if ((int) $db->setQuery("SELECT COUNT(*) FROM {$p}extensions WHERE type = 'language' AND element = 'nl-NL' AND client_id = 0")->loadResult() === 0) {
+    $insert('#__extensions', [
+        'package_id' => 0, 'name' => 'Dutch (nl-NL)', 'type' => 'language', 'element' => 'nl-NL', 'folder' => '',
+        'client_id' => 0, 'enabled' => 1, 'access' => 1, 'protected' => 0, 'locked' => 0,
+        'manifest_cache' => '{}', 'params' => '{}', 'custom_data' => '', 'state' => 0,
+    ], 'extension_id');
+}
+
+$dutch = JPATH_BASE . '/language/nl-NL';
+
+if (!is_file($dutch . '/langmetadata.xml')) {
+    if (!is_dir($dutch)) {
+        mkdir($dutch);
+    }
+
+    file_put_contents($dutch . '/langmetadata.xml', <<<'XML'
+        <?xml version="1.0" encoding="UTF-8"?>
+        <metafile client="site">
+            <name>Dutch (nl-NL)</name>
+            <tag>nl-NL</tag>
+            <metadata>
+                <name>Dutch (nl-NL)</name>
+                <nativeName>Nederlands (nl-NL)</nativeName>
+                <tag>nl-NL</tag>
+                <rtl>0</rtl>
+                <locale>nl_NL.utf8, nl_NL.UTF-8, nl_NL, nl, dutch</locale>
+                <firstDay>1</firstDay>
+                <weekEnd>0,6</weekEnd>
+                <calendar>gregorian</calendar>
+            </metadata>
+        </metafile>
+        XML);
 }
 
 // Translator Feedback: en-GB is the source language; its content plugin keeps the queue.
@@ -332,7 +369,7 @@ $extension('plugin', 'content', 'revision', 1);
 
 // This package.
 $extension('plugin', 'workflow', 'translations', 1, ['new_no_need_workflows' => [(string) $workflowId]]);
-$extension('plugin', 'system', 'translations', 1, ['articles_source_language' => 1, 'translation_workflow' => 1]);
+$extension('plugin', 'system', 'translations', 1, ['articles_source_language' => 1, 'translation_workflow' => 1, 'hide_translation_edit_link' => 1]);
 $extension('plugin', 'task', 'workflowtranslations', 1);
 
 // Start the test articles afresh.
@@ -369,6 +406,9 @@ $articles   = [
     'draft'  => $article('Draft article [test]', $categories['Pipeline'], $stages['Draft'], 'en-GB', 0),
     'placed' => $article('Placed article [test]', $categories['Public'], $stages['Placed in Documentation'], 'en-GB', 1),
     'dutch'  => $article('Nederlands artikel [test]', 2, $basicStage, 'nl-NL', 1),
+    // Outside the workflow of Workflow - Revision: core's Edit link.
+    'general' => $article('General article [test]', 2, $basicStage, 'en-GB', 1),
+    'all'     => $article('All languages article [test]', 2, $basicStage, '*', 1),
     // A translation that Workflow - Category moved to the English Draft.
     'source'      => $article('Source article [test]', $categories['Public en-GB'], $stages['Placed in Documentation'], 'en-GB', 1),
     'translation' => $article('Vertaald artikel [test]', $categories['Draft en-GB'], $stages['Draft'], 'nl-NL', 1),

@@ -12,12 +12,14 @@ namespace Yepr\Plugin\System\Translations\Extension;
 
 use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Component\ComponentHelper;
+use Joomla\CMS\Event\Content\ContentPrepareEvent;
 use Joomla\CMS\Event\Model\BeforeSaveEvent;
 use Joomla\CMS\Language\Multilanguage;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Table\Category;
 use Joomla\Event\SubscriberInterface;
 use Joomla\Registry\Registry;
+use Yepr\Plugin\System\Translations\Article\EditLink;
 use Yepr\Plugin\System\Translations\Category\TranslationWorkflow;
 use Yepr\Plugin\System\Translations\Filter\SourceLanguageDefault;
 
@@ -26,8 +28,9 @@ use Yepr\Plugin\System\Translations\Filter\SourceLanguageDefault;
 // phpcs:enable PSR1.Files.SideEffects
 
 /**
- * System - Translations: the Articles list opens filtered on the source language, and a
- * category of translated articles gets the workflow for translations.
+ * System - Translations: the Articles list opens filtered on the source language, a
+ * category of translated articles gets the workflow for translations, and translations have
+ * no Edit link on the site.
  *
  * Part of the package Workflow - Translations, for sites that combine an article workflow with
  * Translator Feedback (com_translations).
@@ -39,6 +42,8 @@ use Yepr\Plugin\System\Translations\Filter\SourceLanguageDefault;
  *   option "Workflow for Translations" (see TranslationWorkflow). Translator Feedback makes
  *   such categories in its translate task, where workflow plugins may not be loaded yet when
  *   the category is saved: a system plugin always is.
+ * - On the site, an article in a translation language shows no Edit link: translations are
+ *   edited in Translator Feedback (see EditLink). Only the link goes; permissions stay.
  */
 final class Translations extends CMSPlugin implements SubscriberInterface
 {
@@ -53,6 +58,16 @@ final class Translations extends CMSPlugin implements SubscriberInterface
 	private const CATEGORY_CONTEXT = 'com_categories.category';
 
 	/**
+	 * The article views of com_content on the site (the articles modules send com_content.article).
+	 */
+	private const ARTICLE_CONTEXTS = [
+		'com_content.archive',
+		'com_content.article',
+		'com_content.category',
+		'com_content.featured',
+	];
+
+	/**
 	 * @return  array<string, string>
 	 */
 	public static function getSubscribedEvents(): array
@@ -60,7 +75,39 @@ final class Translations extends CMSPlugin implements SubscriberInterface
 		return [
 			'onAfterRoute'        => 'onAfterRoute',
 			'onContentBeforeSave' => 'onContentBeforeSave',
+			'onContentPrepare'    => 'onContentPrepare',
 		];
+	}
+
+	/**
+	 * No Edit link at a translation on the site. The layouts show the link when the article's
+	 * params have "access-edit"; the article form works out its own access and is not changed.
+	 */
+	public function onContentPrepare(ContentPrepareEvent $event): void
+	{
+		$app = $this->getApplication();
+
+		if (
+			!$app instanceof CMSApplication
+			|| !$app->isClient('site')
+			|| !\in_array($event->getContext(), self::ARTICLE_CONTEXTS, true)
+			|| !$this->params->get('hide_translation_edit_link', 1)
+		) {
+			return;
+		}
+
+		$item   = $event->getArgument('subject');
+		$params = \is_object($item) ? ($item->params ?? null) : null;
+
+		if (!$params instanceof Registry || !$params->get('access-edit') || !ComponentHelper::isEnabled('com_translations')) {
+			return;
+		}
+
+		$source = (string) ComponentHelper::getParams('com_translations')->get('source_language', 'en-GB');
+
+		if (EditLink::isHidden((string) ($item->language ?? ''), $source)) {
+			$params->set('access-edit', false);
+		}
 	}
 
 	/**

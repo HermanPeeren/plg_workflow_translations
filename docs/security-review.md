@@ -9,7 +9,8 @@ This review is a **release step**: before you tag a version, go through the chec
 the end. `tests/Unit/SecurityTest.php` tests the rules that can be checked automatically on
 every run (they are part of `composer test`, and so of CI).
 
-Last full review: 1.2.0, 2026-12-21.
+Last full review: 1.2.0, 2026-12-21. 1.3.0 (2026-12-30): only its change was reviewed, the
+hidden Edit link of translations; no findings.
 
 1.0.0 was released with this file written along with the code, not as a separate review.
 The first full review was done for 1.0.1 and found one issue; see "Findings".
@@ -24,6 +25,8 @@ The first full review was done for 1.0.1 and found one issue; see "Findings".
 | The plugin option *Articles List in Source Language* | A user who may manage plugins | Radio button, `filter="integer"` |
 | The plugin option *New Articles Need No Translation* | A user who may manage plugins | Workflow IDs, `filter="intarray"`, and only IDs > 0 are used. The list is read from `#__workflows` with a bound query; its titles go through `HTMLHelper::_('select.option')`, which escapes them in the form. |
 | The plugin option *Workflow for Translations* (System - Translations) | A user who may manage plugins | A workflow ID, `filter="integer"`; only an ID > 0 is used. The list is the same `Workflows` field as above. |
+| An article shown on the site | Any visitor | `onContentPrepare`: the plugin reads the article's language and params, and can only set `access-edit` to false in the params of that page view. It never grants anything. **It is not access control:** a user who may edit the article can still open its form by URL. |
+| The plugin option *Hide Edit Link of Translations* | A user who may manage plugins | Radio button, `filter="integer"` |
 | A category being saved | Any user who may create or edit categories (core's form, token and permissions) | `onContentBeforeSave` of `com_categories.category`: the plugin reads the bound table's extension, language and `params`, and only sets `workflow_id` when the category names none. A user who may save the category may choose a workflow there anyway. |
 | The task's options *Dry Run* and *Time Budget* | A user who may manage scheduled tasks | Radio and number, both `filter="integer"`; the budget is used as at least 1 second. |
 | Running the task | The scheduler: *Run Test* or the lazy scheduler in the browser, web cron, or the CLI | Core's scheduler checks who may run a task (`core.testrun` for Run Test, the web cron key). The task reads nothing from the request: only its options, Translator Feedback's `source_language` and the option of System - Translations. |
